@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080E">
+<title>صَيد الكلمة · ألعاب قرآن هيفن</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;color:#EAF0F7;overflow:hidden;
+ background:radial-gradient(130% 90% at 50% -10%,#16294A 0%,#0A1220 45%,#05080E 100%);
+ font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;
+ border-bottom:1px solid rgba(232,196,106,.18);background:rgba(6,10,18,.55)}
+h1{margin:0;font-size:16px;font-weight:700;color:#E8C46A}
+.hud{font-size:12.5px;color:#9FB3CC;display:flex;gap:10px}
+main{flex:1;display:flex;flex-direction:column;min-height:0;padding:8px 12px 6px}
+.screen{flex:1;display:none;flex-direction:column;min-height:0}
+.screen.on{display:flex}
+.rule{font-size:14px;color:#A9BCD3;line-height:1.8}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:700;font-family:inherit;
+ background:linear-gradient(180deg,#F0D07E,#C9A227);color:#1A1206;cursor:pointer;
+ box-shadow:0 0 0 1px rgba(232,196,106,.5),0 8px 24px rgba(201,162,39,.28)}
+.glow{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 1px rgba(232,196,106,.45),0 8px 22px rgba(201,162,39,.2)}
+ 50%{box-shadow:0 0 0 2px rgba(232,196,106,.8),0 10px 36px rgba(232,196,106,.45)}}
+#clue{border-radius:16px;padding:10px 12px;margin-bottom:6px;text-align:center;
+ background:linear-gradient(180deg,rgba(28,42,66,.92),rgba(14,22,38,.92));border:1px solid rgba(232,196,106,.22)}
+#clueText{font-size:17px;font-weight:700;color:#FFF6DF;line-height:1.5}
+#clueSub{font-size:11.5px;color:#8FA3BC;margin-top:2px}
+#strip{min-height:62px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;
+ border-radius:14px;border:1px dashed rgba(232,196,106,.28);background:rgba(9,15,26,.55)}
+#built{font-family:"Amiri Quran","Amiri","Scheherazade New",serif;font-size:clamp(30px,10vw,40px);color:#E8C46A;
+ line-height:1.6;min-height:44px;letter-spacing:1px}
+#grid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:6px;min-height:0}
+.cell{border:1px solid rgba(232,196,106,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;
+ font-family:"Amiri Quran","Amiri","Scheherazade New",serif;font-size:clamp(22px,7.4vw,30px);color:#DCE7F5;
+ background:linear-gradient(180deg,#1B2C46,#0D1727);cursor:pointer;transition:transform .1s,box-shadow .25s}
+.cell:active{transform:scale(.94)}
+.cell.used{color:#0E1420;background:linear-gradient(180deg,#F0D07E,#C9A227);box-shadow:0 0 18px rgba(232,196,106,.5)}
+.cell.bad{border-color:#FF7A7A;box-shadow:0 0 16px rgba(255,122,122,.45)}
+.fb{min-height:32px;text-align:center;font-size:14px;font-weight:700;padding:6px 2px 2px;line-height:1.5}
+.ok{color:#5CE0B0}.no{color:#FF7A7A}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.bit{position:absolute;top:-12px;width:7px;height:7px;border-radius:2px;animation:fall 1.15s ease-out forwards}
+@keyframes fall{to{transform:translateY(72vh) rotate(320deg);opacity:0}}
+.shake{animation:sh .4s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+footer{padding:5px 14px 9px;text-align:center;font-size:10.5px;color:#54657C}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;
+ background:rgba(232,196,106,.1);border:1px solid rgba(232,196,106,.22);font-size:12.5px;color:#E8C46A;font-weight:700}
+.ic{width:13px;height:13px;fill:#E8C46A}
+.emblem{width:92px;height:92px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 35%,#1E3050,#0A1220 72%);border:1px solid rgba(232,196,106,.35);
+ box-shadow:0 0 34px rgba(232,196,106,.18)}
+.emblem svg{width:44px;height:44px}
+.steps{display:flex;gap:8px;justify-content:center}
+.step{flex:1;max-width:118px;border-radius:14px;padding:8px 4px;background:rgba(20,32,52,.7);
+ border:1px solid rgba(232,196,106,.16);font-size:11.5px;color:#A9BCD3;line-height:1.5}
+.step b{display:block;color:#E8C46A;font-size:15px;margin-bottom:2px}
+.starsRow{display:flex;justify-content:center;gap:10px}
+.card{border-radius:20px;background:linear-gradient(180deg,rgba(28,42,66,.92),rgba(14,22,38,.92));
+ border:1px solid rgba(232,196,106,.22);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+
+.bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C9A227,#F0D07E);transition:width .3s}
+</style>
+</head>
+<body>
+<div id="fx"></div>
+<header>
+  <h1>صَيد الكلمة</h1>
+  <div class="hud"><span class="pill"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.6 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z"/></svg><b id="hudScore">٠</b></span><span class="pill"><svg class="ic" viewBox="0 0 24 24" style="fill:#FF6B6B"><path d="M12 21s-7-4.4-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 3.7C19 16.6 12 21 12 21z"/></svg><b id="hudLives">3</b></span></div>
+</header>
+<main>
+  <section class="screen on" id="scStart">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px;text-align:center;padding:8px 0 2px">
+      <div class="emblem"><svg viewBox="0 0 48 48" fill="none" stroke="#E8C46A" stroke-width="2.6" stroke-linecap="round">
+        <rect x="8" y="8" width="12" height="12" rx="3"/><rect x="28" y="8" width="12" height="12" rx="3"/>
+        <rect x="8" y="28" width="12" height="12" rx="3"/><circle cx="30" cy="30" r="6"/><path d="M35 35l5 5"/></svg></div>
+      <div>
+        <div style="font-size:21px;font-weight:800;color:#FFF6DF;margin-bottom:6px">اقرأ المعنى واصطد الكلمة</div>
+        <div class="rule">اضغط حروف الكلمة بالترتيب من اليمين إلى اليسار.</div>
+      </div>
+      <div class="steps">
+        <div class="step"><b>١</b>اقرأ المعنى</div>
+        <div class="step"><b>٢</b>ابحث عن الحروف</div>
+        <div class="step"><b>٣</b>رتّبها بالقراءة</div>
+      </div>
+      <div class="q" style="font-size:30px;color:#E8C46A;line-height:1.6">قَلَم</div>
+      <div><button class="btn glow" id="btnStart" style="width:100%">ابدأ</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="scPlay">
+    <div class="bar"><i id="prog"></i></div>
+    <div id="clue"><div id="clueText">ما يُكتب به</div><div id="clueSub">٣ حروف</div></div>
+    <div id="strip"><div id="built"></div></div>
+    <div id="grid"></div>
+    <div class="fb" id="fb"></div>
+  </section>
+
+  <section class="screen" id="scEnd">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px;text-align:center;padding:10px 0 2px">
+      <div class="starsRow" id="starsRow"></div>
+      <div style="font-size:22px;font-weight:800;color:#E8C46A" id="endTitle">أحسنت</div>
+      <div class="card" style="padding:16px 12px"><div class="rule" id="endBody"></div></div>
+      <div><button class="btn" id="btnAgain" style="width:100%">العب مرّة أخرى</button></div>
+    </div>
+  </section>
+</main>
+<footer>Quran Heaven Online Academy · Dr Greenish</footer>
+
+<script>
+(function(){
+  var WORDS = [
+    {w:"قَلَم",   clue:"ما يُكتب به"},
+    {w:"بَاب",    clue:"ما يُدخل منه"},
+    {w:"نُور",    clue:"ما يُضيء"},
+    {w:"كِتَاب",  clue:"ما يُقرأ"},
+    {w:"مَاء",    clue:"ما يُشرب"},
+    {w:"شَمْس",  clue:"تضيء في النهار"},
+    {w:"قَمَر",   clue:"يظهر في الليل"},
+    {w:"سَمَك",  clue:"يعيش في الماء"},
+    {w:"بَيْت",   clue:"نسكن فيه"},
+    {w:"عَيْن",   clue:"نرى بها"},
+    {w:"جَبَل",   clue:"عالٍ من الأرض"},
+    {w:"نَهْر",   clue:"ماء يجري"},
+    {w:"زَهْر",   clue:"جميل الرائحة"},
+    {w:"تَمْر",   clue:"حلو يُؤكل"},
+    {w:"يَد",     clue:"نكتب بها"}
+  ];
+  var TOTAL = 6;
+  var DECOY = "بتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
+
+  var el = function(id){ return document.getElementById(id); };
+  var grid = el('grid'), built = el('built'), fb = el('fb'), clueText = el('clueText');
+  var clueSub = el('clueSub'), prog = el('prog'), hudScore = el('hudScore'), hudLives = el('hudLives');
+
+  var queue = [], idx = 0, score = 0, lives = 3, busy = false;
+  var cur = null, letters = [], step = 0, cells = [];
+
+  function ar(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  function show(id){ ['scStart','scPlay','scEnd'].forEach(function(s){ el(s).classList.toggle('on', s===id); }); }
+  function bare(w){ return w.replace(/[\u064B-\u0652\u0670]/g, ""); }
+  function shuffle(a){ a = a.slice(); for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+  function confetti(){
+    var box = el('fx'), cols = ['#E8C46A','#F5E1A4','#C9A227','#5CE0B0'];
+    for (var i=0;i<18;i++){
+      var d = document.createElement('i'); d.className='bit';
+      d.style.left=(8+Math.random()*84)+'%'; d.style.background=cols[i%cols.length];
+      d.style.animationDelay=(Math.random()*0.18)+'s'; box.appendChild(d);
+      (function(n){ setTimeout(function(){ n.remove(); },1400); })(d);
+    }
+  }
+
+  function starsSVG(n){
+    var s = '';
+    for (var i=0;i<3;i++){
+      s += '<svg viewBox="0 0 24 24" width="36" height="36"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.6 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z" fill="' + (i < n ? '#E8C46A' : '#26344A') + '"/></svg>';
+    }
+    return s;
+  }
+
+  function startGame(){
+    queue = shuffle(WORDS).slice(0, TOTAL);
+    idx = 0; score = 0; lives = 3;
+    hudScore.textContent = '٠'; hudLives.textContent = '3';
+    show('scPlay');
+    load();
+  }
+
+  function load(){
+    if (idx >= queue.length || lives <= 0){ finish(); return; }
+    cur = queue[idx];
+    letters = bare(cur.w).split("");
+    step = 0;
+    busy = false;
+    built.textContent = '';
+    fb.textContent = ''; fb.className = 'fb';
+    clueText.textContent = cur.clue;
+    clueSub.textContent = ar(letters.length) + ' حروف';
+
+    var pool = letters.slice();
+    while (pool.length < 25){
+      var d = DECOY[Math.floor(Math.random()*DECOY.length)];
+      pool.push(d);
+    }
+    pool = shuffle(pool);
+    grid.innerHTML = '';
+    cells = [];
+    pool.forEach(function(ch){
+      var b = document.createElement('button');
+      b.className = 'cell';
+      b.type = 'button';
+      b.textContent = ch;
+      b.addEventListener('click', function(){ tap(b, ch); });
+      grid.appendChild(b);
+      cells.push(b);
+    });
+    prog.style.width = (idx / queue.length * 100) + '%';
+  }
+
+  function tap(btn, ch){
+    if (busy || !cur || btn.classList.contains('used')) return;
+    if (ch === letters[step]){
+      btn.classList.add('used');
+      step++;
+      built.textContent = letters.slice(0, step).join("");
+      if (step === letters.length){
+        busy = true;
+        score++; hudScore.textContent = ar(score);
+        confetti();
+        fb.className = 'fb ok';
+        fb.textContent = 'أحسنت — ' + cur.w;
+        idx++;
+        setTimeout(function(){ if (idx >= queue.length){ finish(); } else { load(); } }, 1500);
+      }
+    } else {
+      lives--;
+      hudLives.textContent = ar(Math.max(lives,0));
+      btn.classList.add('bad');
+      built.classList.add('shake');
+      fb.className = 'fb no';
+      fb.textContent = 'ليس هذا الحرف — ابدأ من أول الكلمة';
+      setTimeout(function(){ btn.classList.remove('bad'); built.classList.remove('shake'); }, 430);
+      step = 0;
+      built.textContent = '';
+      cells.forEach(function(c){ c.classList.remove('used'); });
+      if (lives <= 0){ busy = true; setTimeout(finish, 700); }
+    }
+  }
+
+  function finish(){
+    prog.style.width = '100%';
+    el('endTitle').textContent = score >= 4 ? 'ما شاء الله!' : 'حاول مرّة أخرى';
+    el('starsRow').innerHTML = starsSVG(score >= 4 ? 3 : score >= 3 ? 2 : score >= 2 ? 1 : 0);
+    el('endBody').innerHTML = 'أصبت ' + ar(score) + ' من ' + ar(queue.length) + '.<br>' +
+      'الحرف يتغيّر شكله عند الاتّصال: في أوّل الكلمة، ووسطها، وآخرها.';
+    show('scEnd');
+  }
+
+  el('btnStart').addEventListener('click', startGame);
+  el('btnAgain').addEventListener('click', startGame);
+})();
+</script>
+</body>
+</html>

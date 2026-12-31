@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080E">
+<title>مَسَار النون · ألعاب قرآن هيفن</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;color:#EAF0F7;overflow:hidden;
+ background:radial-gradient(130% 90% at 50% -10%,#16294A 0%,#0A1220 45%,#05080E 100%);
+ font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;
+ border-bottom:1px solid rgba(232,196,106,.18);background:rgba(6,10,18,.55)}
+h1{margin:0;font-size:16px;font-weight:700;color:#E8C46A}
+.hud{font-size:12.5px;color:#9FB3CC;display:flex;gap:10px}
+main{flex:1;display:flex;flex-direction:column;min-height:0;padding:8px 12px 6px}
+.screen{flex:1;display:none;flex-direction:column;min-height:0}
+.screen.on{display:flex}
+.rule{font-size:14px;color:#A9BCD3;line-height:1.8}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:700;font-family:inherit;
+ background:linear-gradient(180deg,#F0D07E,#C9A227);color:#1A1206;cursor:pointer;
+ box-shadow:0 0 0 1px rgba(232,196,106,.5),0 8px 24px rgba(201,162,39,.28)}
+.glow{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 1px rgba(232,196,106,.45),0 8px 22px rgba(201,162,39,.2)}
+ 50%{box-shadow:0 0 0 2px rgba(232,196,106,.8),0 10px 36px rgba(232,196,106,.45)}}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 0}
+#card{position:relative;z-index:3;padding:16px 20px;border-radius:20px;cursor:grab;touch-action:none;
+ background:linear-gradient(180deg,rgba(34,52,82,.96),rgba(15,24,40,.96));
+ border:1px solid rgba(232,196,106,.42);box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 24px rgba(232,196,106,.12);
+ font-family:"Amiri Quran","Amiri","Scheherazade New",serif;font-size:clamp(26px,8.5vw,36px);line-height:1.7;
+ color:#FFF6DF;white-space:nowrap}
+#timer{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 2px}
+#timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#5CE0B0,#E8C46A,#FF7A7A);
+ transition:width .1s linear}
+.gates{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px}
+.gate{border:0;border-radius:16px;padding:18px 6px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;
+ color:#EAF0F7;background:linear-gradient(180deg,#1B2C46,#0D1727);border:1px solid rgba(232,196,106,.22);
+ transition:transform .1s,box-shadow .25s}
+.gate small{display:block;font-weight:500;font-size:10.5px;color:#8FA3BC;margin-top:2px}
+.gate.hot{box-shadow:0 0 0 2px #E8C46A,0 0 26px rgba(232,196,106,.45);transform:translateY(-2px)}
+.gate.good{border-color:#5CE0B0;box-shadow:0 0 24px rgba(92,224,176,.5)}
+.gate.bad{border-color:#FF7A7A;box-shadow:0 0 24px rgba(255,122,122,.45)}
+.fb{min-height:40px;text-align:center;font-size:14px;font-weight:700;padding:6px 2px 0;line-height:1.5}
+.ok{color:#5CE0B0}.no{color:#FF7A7A}
+.fb small{display:block;font-weight:500;color:#9FB3CC;font-size:12px;margin-top:2px}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.bit{position:absolute;top:-12px;width:7px;height:7px;border-radius:2px;animation:fall 1.15s ease-out forwards}
+@keyframes fall{to{transform:translateY(72vh) rotate(320deg);opacity:0}}
+.shake{animation:sh .38s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+footer{padding:5px 14px 9px;text-align:center;font-size:10.5px;color:#54657C}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;
+ background:rgba(232,196,106,.1);border:1px solid rgba(232,196,106,.22);font-size:12.5px;color:#E8C46A;font-weight:700}
+.ic{width:13px;height:13px;fill:#E8C46A}
+.emblem{width:92px;height:92px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 35%,#1E3050,#0A1220 72%);border:1px solid rgba(232,196,106,.35);
+ box-shadow:0 0 34px rgba(232,196,106,.18)}
+.emblem svg{width:44px;height:44px}
+.steps{display:flex;gap:8px;justify-content:center}
+.step{flex:1;max-width:118px;border-radius:14px;padding:8px 4px;background:rgba(20,32,52,.7);
+ border:1px solid rgba(232,196,106,.16);font-size:11.5px;color:#A9BCD3;line-height:1.5}
+.step b{display:block;color:#E8C46A;font-size:15px;margin-bottom:2px}
+.starsRow{display:flex;justify-content:center;gap:10px}
+.card{border-radius:20px;background:linear-gradient(180deg,rgba(28,42,66,.92),rgba(14,22,38,.92));
+ border:1px solid rgba(232,196,106,.22);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+
+.bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C9A227,#F0D07E);transition:width .3s}
+</style>
+</head>
+<body>
+<div id="fx"></div>
+<header>
+  <h1>مَسَار النون</h1>
+  <div class="hud"><span class="pill"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.6 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z"/></svg><b id="hudScore">٠</b></span><span class="pill"><svg class="ic" viewBox="0 0 24 24" style="fill:#FF6B6B"><path d="M12 21s-7-4.4-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 3.7C19 16.6 12 21 12 21z"/></svg><b id="hudLives">3</b></span></div>
+</header>
+<main>
+  <section class="screen on" id="scStart">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px;text-align:center;padding:8px 0 2px">
+      <div class="emblem"><svg viewBox="0 0 48 48" fill="none" stroke="#E8C46A" stroke-width="2.6" stroke-linecap="round">
+        <circle cx="24" cy="24" r="15"/><path d="M24 12v5M24 31v5M12 24h5M31 24h5"/><circle cx="24" cy="24" r="3.4" fill="#E8C46A" stroke="none"/></svg></div>
+      <div>
+        <div style="font-size:21px;font-weight:800;color:#FFF6DF;margin-bottom:6px">اسحب إلى الحكم الصحيح</div>
+        <div class="rule">النون الساكنة والتنوين: إظهار · إدغام · إقلاب · إخفاء.<br>الحكم يظهر في آخر الكلمة.</div>
+      </div>
+      <div class="steps">
+        <div class="step"><b>١</b>اقرأ الكلمة</div>
+        <div class="step"><b>٢</b>اعرف الحرف التالي</div>
+        <div class="step"><b>٣</b>اسحب إلى البوّابة</div>
+      </div>
+      <div class="rule" style="font-size:12.5px;color:#7E93AD">مثال: «مِنْ بَعْدِ» ← إقلاب</div>
+      <div><button class="btn glow" id="btnStart" style="width:100%">ابدأ</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="scPlay">
+    <div class="bar"><i id="prog"></i></div>
+    <div id="timer"><i id="tbar"></i></div>
+    <div id="stage"><div id="card">مِنْ بَعْدِ</div></div>
+    <div class="fb" id="fb"></div>
+    <div class="gates">
+      <button class="gate" data-r="إظهار">إظهار<small>بغير غنّة</small></button>
+      <button class="gate" data-r="إدغام">إدغام<small>بغنة أو بغير غنة</small></button>
+      <button class="gate" data-r="إقلاب">إقلاب<small>إلى ميم</small></button>
+      <button class="gate" data-r="إخفاء">إخفاء<small>بغير تشديد</small></button>
+    </div>
+  </section>
+
+  <section class="screen" id="scEnd">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px;text-align:center;padding:10px 0 2px">
+      <div class="starsRow" id="starsRow"></div>
+      <div style="font-size:22px;font-weight:800;color:#E8C46A" id="endTitle">أحسنت</div>
+      <div class="card" style="padding:16px 12px"><div class="rule" id="endBody"></div></div>
+      <div><button class="btn" id="btnAgain" style="width:100%">العب مرّة أخرى</button></div>
+    </div>
+  </section>
+</main>
+<footer>Quran Heaven Online Academy · Dr Greenish</footer>
+
+<script>
+(function(){
+  var DATA = [
+    {t:"مِنْ هَادٍ",     r:"إظهار", w:"النون الساكنة بعدها هاء من الحلق، فتُنطق واضحة"},
+    {t:"مِنْ عِلْمٍ",    r:"إظهار", w:"بعدها عين من الحلق، فتُنطق واضحة"},
+    {t:"مِنْ خَيْرٍ",    r:"إظهار", w:"بعدها خاء من الحلق، فتُنطق واضحة"},
+    {t:"أَنْعَمْتَ",     r:"إظهار", w:"بعدها عين من الحلق، فتُنطق واضحة"},
+    {t:"يَنْهَوْنَ",     r:"إظهار", w:"بعدها هاء من الحلق، فتُنطق واضحة"},
+    {t:"مَنْ آمَنَ",     r:"إظهار", w:"بعدها همزة من الحلق، فتُنطق واضحة"},
+    {t:"عَلِيمٌ حَكِيمٌ", r:"إظهار", w:"تنوين بعده حاء من الحلق، فيُنطق واضحًا"},
+    {t:"مِنْ رَبِّهِمْ", r:"إدغام", w:"بعدها راء، فتُدغم بغير غنّة"},
+    {t:"مِنْ لَدُنْهُ",  r:"إدغام", w:"بعدها لام، فتُدغم بغير غنّة"},
+    {t:"مِنْ مَاءٍ",     r:"إدغام", w:"بعدها ميم، فتُدغم بغنّة"},
+    {t:"مِنْ نُطْفَةٍ",  r:"إدغام", w:"بعدها نون، فتُدغم بغنّة"},
+    {t:"مِنْ وَلِيٍّ",   r:"إدغام", w:"بعدها واو، فتُدغم بغنّة"},
+    {t:"أَنْ يَعْمَلَ",  r:"إدغام", w:"بعدها ياء، فتُدغم بغنّة"},
+    {t:"غَفُورٌ رَحِيمٌ", r:"إدغام", w:"تنوين بعده راء، فيُدغم بغير غنّة"},
+    {t:"مِنْ بَعْدِ",    r:"إقلاب", w:"بعدها باء، فتُقلب ميمًا"},
+    {t:"أَنْبِئْهُمْ",   r:"إقلاب", w:"بعدها باء، فتُقلب ميمًا"},
+    {t:"مِنْ بَيْنِ",    r:"إقلاب", w:"بعدها باء، فتُقلب ميمًا"},
+    {t:"سَمِيعٌ بَصِيرٌ", r:"إقلاب", w:"تنوين بعده باء، فيُقلب ميمًا"},
+    {t:"مِنْ قَبْلِ",    r:"إخفاء", w:"بعدها قاف، فتُخفى مع غنّة بغير تشديد"},
+    {t:"مِنْ دُونِ",     r:"إخفاء", w:"بعدها دال، فتُخفى مع غنّة بغير تشديد"},
+    {t:"يَنْصُرُ",       r:"إخفاء", w:"بعدها صاد، فتُخفى مع غنّة بغير تشديد"},
+    {t:"مِنْ سُورَةٍ",   r:"إخفاء", w:"بعدها سين، فتُخفى مع غنّة بغير تشديد"},
+    {t:"أَنْزَلَ",       r:"إخفاء", w:"بعدها زاي، فتُخفى مع غنّة بغير تشديد"},
+    {t:"مِنْ كُلِّ",     r:"إخفاء", w:"بعدها كاف، فتُخفى مع غنّة بغير تشديد"},
+    {t:"مِنْ فَضْلِهِ",  r:"إخفاء", w:"بعدها فاء، فتُخفى مع غنّة بغير تشديد"},
+    {t:"مِنْ طِينٍ",     r:"إخفاء", w:"بعدها طاء، فتُخفى مع غنّة بغير تشديد"}
+  ];
+  var TOTAL = 12;
+
+  var el = function(id){ return document.getElementById(id); };
+  var card = el('card'), fb = el('fb'), tbar = el('tbar'), prog = el('prog');
+  var hudScore = el('hudScore'), hudLives = el('hudLives'), stage = el('stage');
+  var gates = Array.prototype.slice.call(document.querySelectorAll('.gate'));
+
+  var queue = [], idx = 0, score = 0, lives = 3;
+  var cur = null, limit = 9000, startT = 0, raf = 0, live = false, busy = false;
+  var dragging = false, sx = 0, sy = 0, dx = 0, dy = 0;
+
+  function ar(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  function shuffle(a){ a = a.slice(); for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function show(id){ ['scStart','scPlay','scEnd'].forEach(function(s){ el(s).classList.toggle('on', s===id); }); }
+
+  function confetti(){
+    var box = el('fx'), cols = ['#E8C46A','#F5E1A4','#C9A227','#5CE0B0'];
+    for (var i=0;i<16;i++){
+      var d = document.createElement('i'); d.className='bit';
+      d.style.left=(8+Math.random()*84)+'%'; d.style.background=cols[i%cols.length];
+      d.style.animationDelay=(Math.random()*0.18)+'s'; box.appendChild(d);
+      (function(n){ setTimeout(function(){ n.remove(); },1400); })(d);
+    }
+  }
+
+  function starsSVG(n){
+    var s = '';
+    for (var i=0;i<3;i++){
+      s += '<svg viewBox="0 0 24 24" width="36" height="36"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.6 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z" fill="' + (i < n ? '#E8C46A' : '#26344A') + '"/></svg>';
+    }
+    return s;
+  }
+
+  function startGame(){
+    queue = shuffle(DATA).slice(0, TOTAL);
+    idx = 0; score = 0; lives = 3;
+    hudScore.textContent = '٠'; hudLives.textContent = '3';
+    show('scPlay');
+    load();
+  }
+
+  function load(){
+    if (idx >= queue.length || lives <= 0){ finish(); return; }
+    cur = queue[idx];
+    card.textContent = cur.t;
+    card.style.transform = 'translate(0,0)';
+    fb.textContent = ''; fb.className = 'fb';
+    busy = false; live = true;
+    limit = Math.max(5200, 9500 - idx * 320);
+    startT = performance.now();
+    prog.style.width = (idx / queue.length * 100) + '%';
+    cancelAnimationFrame(raf);
+    tick();
+  }
+
+  function tick(){
+    if (!live) return;
+    var p = (performance.now() - startT) / limit;
+    if (p >= 1){ live = false; tbar.style.width = '0%'; timeout(); return; }
+    tbar.style.width = ((1 - p) * 100) + '%';
+    raf = requestAnimationFrame(tick);
+  }
+
+  function timeout(){
+    if (busy) return;
+    busy = true;
+    lives--;
+    hudLives.textContent = ar(Math.max(lives,0));
+    fb.className = 'fb no';
+    fb.innerHTML = 'انتهى الوقت — ' + cur.r + '<small>' + cur.w + '</small>';
+    idx++;
+    setTimeout(function(){ if (lives <= 0){ finish(); } else { load(); } }, 1700);
+  }
+
+  function judge(rule){
+    if (!cur || busy || !live) return;
+    live = false; busy = true;
+    cancelAnimationFrame(raf);
+    if (rule === cur.r){
+      score++; hudScore.textContent = ar(score);
+      confetti();
+      fb.className = 'fb ok';
+      fb.innerHTML = 'صحيح — ' + cur.r + '<small>' + cur.w + '</small>';
+      idx++;
+      setTimeout(function(){ if (idx >= queue.length){ finish(); } else { load(); } }, 1350);
+    } else {
+      lives--;
+      hudLives.textContent = ar(Math.max(lives,0));
+      card.classList.add('shake');
+      fb.className = 'fb no';
+      fb.innerHTML = 'الصحيح: ' + cur.r + '<small>' + cur.w + '</small>';
+      idx++;
+      setTimeout(function(){
+        card.classList.remove('shake');
+        if (lives <= 0){ finish(); } else { load(); }
+      }, 1750);
+    }
+  }
+
+  function finish(){
+    live = false;
+    prog.style.width = '100%';
+    el('endTitle').textContent = score >= 9 ? 'ما شاء الله!' : 'حاول مرّة أخرى';
+    el('starsRow').innerHTML = starsSVG(score >= 9 ? 3 : score >= 7 ? 2 : score >= 5 ? 1 : 0);
+    el('endBody').innerHTML = 'أصبت ' + ar(score) + ' من ' + ar(queue.length) + '.<br>' +
+      'الإخفاء بغير تشديد عكس الإدغام، لأن الإدغام معناه الدمج والتشديد.';
+    show('scEnd');
+  }
+
+  function gateAt(x, y){
+    for (var i=0;i<gates.length;i++){
+      var r = gates[i].getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return gates[i];
+    }
+    return null;
+  }
+
+  function hotAt(x, y){
+    gates.forEach(function(g){ g.classList.remove('hot'); });
+    var g = gateAt(x, y);
+    if (g) g.classList.add('hot');
+  }
+
+  card.addEventListener('pointerdown', function(e){
+    if (busy || !live) return;
+    dragging = true; sx = e.clientX; sy = e.clientY; dx = 0; dy = 0;
+    card.setPointerCapture && card.setPointerCapture(e.pointerId);
+    card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    hotAt(e.clientX, e.clientY);
+  });
+  function drop(e){
+    if (!dragging) return;
+    dragging = false;
+    card.style.transition = 'transform .18s ease-out';
+    var g = gateAt(e.clientX, e.clientY);
+    gates.forEach(function(x){ x.classList.remove('hot'); });
+    card.style.transform = 'translate(0,0)';
+    if (g) judge(g.getAttribute('data-r'));
+  }
+  card.addEventListener('pointerup', drop);
+  card.addEventListener('pointercancel', function(){ dragging = false; card.style.transform = 'translate(0,0)'; gates.forEach(function(x){ x.classList.remove('hot'); }); });
+
+  gates.forEach(function(g){
+    g.addEventListener('click', function(){
+      if (busy || !live) return;
+      judge(g.getAttribute('data-r'));
+    });
+  });
+
+  el('btnStart').addEventListener('click', startGame);
+  el('btnAgain').addEventListener('click', startGame);
+})();
+</script>
+</body>
+</html>
