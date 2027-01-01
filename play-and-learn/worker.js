@@ -589,6 +589,27 @@ export default {
         return json({ players, stats }, 200, cors);
       }
 
+      if (path === "/api/admin/export.csv" && request.method === "GET") {
+        const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+        const ok = token && (await env.KV.get(`as:${token}`));
+        if (!ok) return json({ error: "auth" }, 401, cors);
+        const list = await env.KV.list({ prefix: "p:", limit: 1000 });
+        const rows = [["phone", "child", "age", "lang", "country", "consentAt", "createdAt", "plays", "stars", "id"]];
+        const esc = v => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
+        for (const key of list.keys) {
+          const raw = await env.KV.get(key.name);
+          if (!raw) continue;
+          const p = JSON.parse(raw);
+          const stars = Object.keys(p.stars || {}).map(k => k + ":" + p.stars[k]).join(" ");
+          rows.push(["+" + p.phone, p.child || "", p.age || "", p.lang || "", p.country || "", p.consentAt || "", p.createdAt || "", p.plays || 0, stars, p.id].map(esc));
+        }
+        const body = "\ufeff" + rows.map(r => r.join(",")).join("\n") + "\n";
+        return new Response(body, {
+          status: 200,
+          headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="quran-heaven-games-registry.csv"', "cache-control": "no-store", ...cors }
+        });
+      }
+
       if (path === "/api/admin/backup" && request.method === "GET") {
         const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
         const ok = token && (await env.KV.get(`as:${token}`));
