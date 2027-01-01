@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "terser": "^5.51.4",
+    "wrangler": "^3.114.17"
+  }
+}

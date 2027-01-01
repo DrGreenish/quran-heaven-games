@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل التسجيلات — إدارة</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#070b16;--surface:rgba(255,255,255,.06);--stroke:rgba(255,255,255,.12);--gold:#ffd166;--text:#eef2ff;--muted:#9aa6c4}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Cairo",system-ui,sans-serif;background:linear-gradient(180deg,#070b16,#0d1428);color:var(--text);min-height:100vh;padding:24px}
+  h1{font-size:22px;margin:0 0 4px}
+  p.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .card{background:var(--surface);border:1px solid var(--stroke);border-radius:18px;padding:20px;max-width:520px;margin:0 auto}
+  input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-size:15px;margin-bottom:10px}
+  button{padding:12px 20px;border-radius:12px;border:0;font-family:inherit;font-weight:800;cursor:pointer;background:linear-gradient(140deg,#ffd166,#f6a623);color:#2a1a00}
+  .err{color:#ff9dbb;font-size:13px;margin-top:8px}
+  .wrap{max-width:1100px;margin:0 auto}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin:18px 0}
+  .stat{background:var(--surface);border:1px solid var(--stroke);border-radius:14px;padding:14px 18px;min-width:120px}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:rgba(255,255,255,.03);border-radius:14px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:start;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  th{background:rgba(255,255,255,.06);font-size:12px;color:var(--muted)}
+  tr:hover td{background:rgba(255,255,255,.04)}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar button{background:var(--surface);border:1px solid var(--stroke);color:var(--text)}
+  .hidden{display:none !important}
+  a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card" id="loginCard">
+    <h1>سجل التسجيلات</h1>
+    <p class="sub">لوحة خاصة بأكاديمية جنة القرءان — أرقام واتساب أولياء الأمور وتقدّم الأطفال.</p>
+    <form id="loginForm">
+      <input id="user" placeholder="اسم المستخدم" value="admin" autocomplete="username">
+      <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+      <button type="submit">دخول</button>
+      <p class="err" id="loginErr"></p>
+    </form>
+  </section>
+
+  <section id="dash" class="hidden">
+    <h1>سجل التسجيلات</h1>
+    <p class="sub">كل تسجيل بيوصلك هنا لحظة ما ولي الأمر يوافق. الأرقام بصيغة دولية للواتساب.</p>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <button id="csvBtn">تحميل CSV</button>
+      <button id="refreshBtn">تحديث</button>
+      <input id="filter" placeholder="بحث بالرقم أو الاسم" style="max-width:240px;margin:0">
+    </div>
+    <table>
+      <thead><tr>
+        <th>#</th><th>واتساب</th><th>الطفل</th><th>السن</th><th>اللغة</th><th>البلد</th>
+        <th>موافقة</th><th>جولات</th><th>نجوم</th><th>لينك واتساب</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+(function(){
+  var API = "https://qhg-api.mohamedelkhodary16.workers.dev";
+  var token = sessionStorage.getItem("qhg_admin") || "";
+  var players = [];
+
+  function $(id){return document.getElementById(id);}
+
+  function login(user, pass){
+    fetch(API + "/api/admin/login", {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user:user,pass:pass})})
+      .then(function(r){return r.json().then(function(d){return {s:r.status,d:d};});})
+      .then(function(res){
+        if(res.s!==200 || !res.d.token){ $("loginErr").textContent = "بيانات الدخول غير صحيحة."; return; }
+        token = res.d.token; sessionStorage.setItem("qhg_admin", token); load();
+      })
+      .catch(function(){ $("loginErr").textContent = "مشكلة في الاتصال."; });
+  }
+
+  function load(){
+    fetch(API + "/api/admin/list", {headers:{authorization:"Bearer " + token}})
+      .then(function(r){ return r.json().then(function(d){return {s:r.status,d:d};}); })
+      .then(function(res){
+        if(res.s!==200){ sessionStorage.removeItem("qhg_admin"); $("loginCard").classList.remove("hidden"); $("dash").classList.add("hidden"); return; }
+        players = res.d.players || [];
+        $("loginCard").classList.add("hidden");
+        $("dash").classList.remove("hidden");
+        var totalStars = 0, withPlays = 0;
+        players.forEach(function(p){ Object.keys(p.stars||{}).forEach(function(k){totalStars+=p.stars[k];}); if(p.plays>0) withPlays++; });
+        $("stats").innerHTML =
+          '<div class="stat"><b>'+players.length+'</b><span>تسجيل</span></div>' +
+          '<div class="stat"><b>'+withPlays+'</b><span>لعبوا فعلًا</span></div>' +
+          '<div class="stat"><b>'+totalStars+'</b><span>نجوم</span></div>' +
+          '<div class="stat"><b>'+(res.d.stats && res.d.stats.rounds || 0)+'</b><span>جولات</span></div>';
+        render();
+      })
+      .catch(function(){ $("loginErr").textContent = "مشكلة في الاتصال."; });
+  }
+
+  function render(){
+    var q = ($("filter").value || "").trim().toLowerCase();
+    var rows = players.filter(function(p){
+      if(!q) return true;
+      return (p.phone||"").indexOf(q)>=0 || (p.child||"").toLowerCase().indexOf(q)>=0;
+    });
+    $("rows").innerHTML = rows.map(function(p,i){
+      var stars = Object.keys(p.stars||{}).reduce(function(a,k){return a+p.stars[k];},0);
+      var wa = "https://wa.me/" + p.phone;
+      return '<tr><td>'+(i+1)+'</td><td>+'+p.phone+'</td><td>'+(p.child||"—")+'</td><td>'+(p.age||"—")+
+        '</td><td>'+(p.lang||"")+'</td><td>'+(p.country||"")+'</td><td>'+(p.consentAt? new Date(p.consentAt).toLocaleDateString("en-GB") : "—")+
+        '</td><td>'+(p.plays||0)+'</td><td>'+stars+'</td><td><a href="'+wa+'" target="_blank" rel="noopener">فتح</a></td></tr>';
+    }).join("");
+  }
+
+  function csv(){
+    var head = ["phone","child","age","lang","country","consentAt","plays","stars","id"];
+    var lines = [head.join(",")];
+    players.forEach(function(p){
+      var stars = Object.keys(p.stars||{}).map(function(k){return k+":"+p.stars[k];}).join(" ");
+      lines.push(["+" + p.phone, p.child||"", p.age||"", p.lang||"", p.country||"", p.consentAt||"", p.plays||0, stars, p.id]
+        .map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(","));
+    });
+    var blob = new Blob(["\ufeff"+lines.join("\n")], {type:"text/csv;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "quran-heaven-games-registrations.csv";
+    a.click();
+  }
+
+  $("loginForm").addEventListener("submit", function(e){ e.preventDefault(); login($("user").value, $("pass").value); });
+  $("csvBtn").addEventListener("click", csv);
+  $("refreshBtn").addEventListener("click", load);
+  $("filter").addEventListener("input", render);
+  if(token) load();
+})();
+</script>
+</body>
+</html>

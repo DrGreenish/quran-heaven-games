@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>العب واتعلّم | جنة القرءان</title>
+<meta name="description" content="ألعاب تعليمية ممتعة للأطفال: الحروف، الأرقام، التجويد، الأشكال والإنجليزي — بالعربي والإنجليزي.">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:title" content="العب واتعلّم | جنة القرءان">
+<meta property="og:description" content="ألعاب تعليمية ممتعة للأطفال بالعربي والإنجليزي.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<header class="topbar">
+  <a class="brand" href="#" id="brandHome">
+    <span class="brand-mark">ج</span>
+    <span class="brand-text">
+      <strong data-i18n="brand">العب واتعلّم</strong>
+      <small data-i18n="brandSub">جنة القرءان</small>
+    </span>
+  </a>
+  <div class="top-actions">
+    <button class="chip" id="starsChip" title="نجومك">⭐ <span id="starsTotal">0</span></button>
+    <button class="chip ghost" id="langBtn">EN</button>
+  </div>
+</header>
+
+<main id="app">
+  <!-- HOME -->
+  <section class="screen home" id="screen-home">
+    <div class="hero">
+      <p class="eyebrow" data-i18n="eyebrow">ألعاب تعليمية للأطفال</p>
+      <h1 data-i18n="heroTitle">العب، اسمع، واتعلّم</h1>
+      <p class="lede" data-i18n="heroLede">سبع ألعاب قصيرة بتعلّم الحروف والأرقام والتجويد والإنجليزي — بالعربي والإنجليزي، ومن غير أي إعلانات.</p>
+      <div class="hero-actions">
+        <button class="btn primary" id="playBtn" data-i18n="playNow">ابدأ اللعب</button>
+        <button class="btn soft" id="registerBtn" data-i18n="saveProgress">سجّل لحفظ التقدّم</button>
+      </div>
+      <div class="hero-stats">
+        <div><strong id="statPlayers">0</strong><span data-i18n="statPlayers">طفل مسجّل</span></div>
+        <div><strong id="statRounds">0</strong><span data-i18n="statRounds">جولة اتلعبت</span></div>
+        <div><strong>7</strong><span data-i18n="statGames">ألعاب</span></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2 data-i18n="chooseGame">اختار لعبة</h2>
+      <p data-i18n="chooseGameSub">كل جولة ٦–٨ أسئلة، والنجوم بتتحفظ لو سجّلت.</p>
+    </div>
+    <div class="games" id="gamesGrid"></div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen game hidden" id="screen-game">
+    <div class="game-top">
+      <button class="icon-btn" id="quitBtn" aria-label="رجوع">↩</button>
+      <div class="game-title">
+        <span id="gameIcon">🔤</span>
+        <strong id="gameName">حروفي</strong>
+      </div>
+      <div class="progress"><div class="bar" id="progressBar"></div></div>
+    </div>
+
+    <div class="qcard" id="qcard">
+      <p class="qtext" id="qtext">…</p>
+      <div class="qbig" id="qbig"></div>
+      <div class="options" id="options"></div>
+    </div>
+
+    <div class="feedback hidden" id="feedback">
+      <div class="fb-icon" id="fbIcon">✓</div>
+      <div class="fb-body">
+        <strong id="fbTitle">أحسنت!</strong>
+        <p id="fbText"></p>
+      </div>
+      <button class="btn primary" id="nextBtn" data-i18n="next">التالي</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen result hidden" id="screen-result">
+    <div class="result-card">
+      <div class="stars-big" id="starsBig"></div>
+      <h2 id="resultTitle">خلصت الجولة!</h2>
+      <p id="resultScore"></p>
+      <div class="result-actions">
+        <button class="btn primary" id="againBtn" data-i18n="playAgain">العب تاني</button>
+        <button class="btn soft" id="homeBtn" data-i18n="otherGames">ألعاب تانية</button>
+      </div>
+      <div class="save-note hidden" id="saveNote">
+        <p data-i18n="saveNote">سجّل رقم واتساب ولي الأمر عشان نجومك تتحفظ وتوصلك هدايا وماتريال مجانية.</p>
+        <button class="btn gold" id="saveBtn" data-i18n="saveNow">سجّل دلوقتي</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>© <span id="year">2027</span> Mohamed Hussein — Dr Greenish · <span data-i18n="rights">جميع الحقوق محفوظة</span></p>
+  <p class="tiny" data-i18n="footNote">المحتوى والألعاب ملك أكاديمية جنة القرءان. ممنوع النسخ أو إعادة الاستخدام.</p>
+</footer>
+
+<!-- REGISTER MODAL -->
+<div class="modal hidden" id="regModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button class="modal-x" id="regClose" aria-label="إغلاق">✕</button>
+    <h2 data-i18n="regTitle">سجّل معانا</h2>
+    <p class="muted" data-i18n="regSub">بيانات قليلة، ومن غير أي رسوم.</p>
+    <form id="regForm" autocomplete="off">
+      <label class="field">
+        <span data-i18n="phoneLabel">رقم واتساب ولي الأمر</span>
+        <div class="phone-row">
+          <select id="cc" aria-label="country code">
+            <option value="20">🇪🇬 +20</option>
+            <option value="966">🇸🇦 +966</option>
+            <option value="971">🇦🇪 +971</option>
+            <option value="965">🇰🇼 +965</option>
+            <option value="974">🇶🇦 +974</option>
+            <option value="44">🇬🇧 +44</option>
+            <option value="1">🇺🇸 +1</option>
+            <option value="90">🇹🇷 +90</option>
+          </select>
+          <input id="phone" inputmode="tel" placeholder="1012345678" required>
+        </div>
+      </label>
+      <label class="field">
+        <span data-i18n="childLabel">اسم الطفل (اختياري)</span>
+        <input id="child" maxlength="40" placeholder="مثال: يوسف">
+      </label>
+      <label class="field">
+        <span data-i18n="ageLabel">سن الطفل (اختياري)</span>
+        <select id="age">
+          <option value="">—</option>
+          <option value="3-5">3–5</option>
+          <option value="6-8">6–8</option>
+          <option value="9-12">9–12</option>
+          <option value="13+">13+</option>
+        </select>
+      </label>
+      <label class="consent">
+        <input type="checkbox" id="consent">
+        <span id="consentText"></span>
+      </label>
+      <button class="btn primary wide" type="submit" id="regSubmit" data-i18n="regSubmit">تسجيل</button>
+      <p class="tiny" id="regMsg"></p>
+    </form>
+  </div>
+</div>
+
+<div class="wm" id="watermark" aria-hidden="true"></div>
+<script src="app.js"></script>
+</body>
+</html>
