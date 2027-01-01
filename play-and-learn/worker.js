@@ -105,7 +105,12 @@ const GAMES = [
   { id: "shapes", icon: "🔷", ar: "الأشكال والألوان", en: "Shapes & Colours", descAr: "اعرف الشكل واللون", descEn: "Know the shape and the colour", color: "rose" },
   { id: "truefalse", icon: "⚖️", ar: "صح أم خطأ", en: "True or False", descAr: "فكّر واختار", descEn: "Think and choose", color: "sky" },
   { id: "tajweed", icon: "📖", ar: "حكم التجويد", en: "Tajweed Rule", descAr: "اعرف الحكم في الكلمة", descEn: "Find the rule in the word", color: "emerald" },
-  { id: "english", icon: "🇬🇧", ar: "كلمات إنجليزي", en: "English Words", descAr: "الكلمة وعكسها", descEn: "Words and opposites", color: "indigo" }
+  { id: "english", icon: "🇬🇧", ar: "كلمات إنجليزي", en: "English Words", descAr: "الكلمة وعكسها", descEn: "Words and opposites", color: "indigo" },
+  { id: "kalima", icon: "🎯", ar: "صيد الكلمة", en: "Word Hunt", descAr: "اقرأ الوصف واختار الكلمة", descEn: "Read the clue and pick the word", color: "rose" },
+  { id: "madd", icon: "🌊", ar: "مداد المدّ", en: "Madd", descAr: "نوع المد وكام حركة", descEn: "Madd type and its count", color: "sky" },
+  { id: "makharij", icon: "👄", ar: "مِفَرَز الحروف", en: "Makharij", descAr: "مخرج كل حرف", descEn: "Where each letter comes from", color: "amber" },
+  { id: "noon", icon: "🅿️", ar: "مسار النون", en: "Noon Rules", descAr: "إظهار وإدغام وإقلاب وإخفاء", descEn: "Izhar, idgham, iqlab, ikhfa", color: "emerald" },
+  { id: "wasl", icon: "🔗", ar: "وصل الحروف", en: "Letter Joining", descAr: "وصّل الحروف واقرأ الكلمة", descEn: "Join the letters into a word", color: "violet" }
 ];
 
 /* ------------------------------------------------------------------ */
@@ -221,9 +226,8 @@ function buildMissing(lang, level, code) {
     const idx = crypto.getRandomValues(new Uint32Array(1))[0] % word.length;
     const missing = word[idx];
     const shown = word.slice(0, idx) + "…" + word.slice(idx + 1);
-    const wrongs = pick([...new Set(word.split(""))].filter(c => c !== missing), 2);
-    const extra = pick(AR_LETTERS.filter(l => l[0] !== missing).map(l => l[0]), 1);
-    const options = shuffle([missing, ...wrongs, ...extra].slice(0, 4));
+    const pool = [...new Set([...word.split(""), ...AR_LETTERS.map(l => l[0])])].filter(c => c !== missing);
+    const options = shuffle([missing, ...pick(pool, 3)]);
     items.push({
       q: mark(lang === "ar" ? `كمّل الكلمة: ${emoji} ${shown}` : `Complete the word: ${emoji} ${shown}`, code),
       big: emoji,
@@ -344,7 +348,105 @@ function buildEnglish(lang, level, code) {
   return items;
 }
 
+
+/* --- rebuilt from the December games (server-side now) --- */
+const KALIMA = [{"w": "قَلَم", "c": "ما يُكتب به"}, {"w": "بَاب", "c": "ما يُدخل منه"}, {"w": "نُور", "c": "ما يُضيء"}, {"w": "كِتَاب", "c": "ما يُقرأ"}, {"w": "مَاء", "c": "ما يُشرب"}, {"w": "شَمْس", "c": "تضيء في النهار"}, {"w": "قَمَر", "c": "يظهر في الليل"}, {"w": "سَمَك", "c": "يعيش في الماء"}, {"w": "بَيْت", "c": "نسكن فيه"}, {"w": "عَيْن", "c": "نرى بها"}, {"w": "جَبَل", "c": "عالٍ من الأرض"}, {"w": "نَهْر", "c": "ماء يجري"}, {"w": "زَهْر", "c": "جميل الرائحة"}, {"w": "تَمْر", "c": "حلو يُؤكل"}, {"w": "يَد", "c": "نكتب بها"}];
+
+const MADD = [{"w": "قَالَ", "n": 2, "rule": "مدّ طبيعي"}, {"w": "يَقُولُ", "n": 2, "rule": "مدّ طبيعي"}, {"w": "فِي", "n": 2, "rule": "مدّ طبيعي"}, {"w": "دِينِ", "n": 2, "rule": "مدّ طبيعي"}, {"w": "كِتَابٌ", "n": 2, "rule": "مدّ طبيعي"}, {"w": "الضَّالِّينَ", "n": 6, "rule": "مدّ لازم"}, {"w": "الطَّامَّةُ", "n": 6, "rule": "مدّ لازم"}, {"w": "الْحَاقَّةُ", "n": 6, "rule": "مدّ لازم"}, {"w": "دَابَّةٌ", "n": 6, "rule": "مدّ لازم"}];
+
+const MAKHARIJ = [{"l": "ء", "g": "حلق", "p": "أقصى الحلق"}, {"l": "ه", "g": "حلق", "p": "أقصى الحلق"}, {"l": "ع", "g": "حلق", "p": "وسط الحلق"}, {"l": "ح", "g": "حلق", "p": "وسط الحلق"}, {"l": "غ", "g": "حلق", "p": "أدنى الحلق"}, {"l": "خ", "g": "حلق", "p": "أدنى الحلق"}, {"l": "ق", "g": "لسان", "p": "أقصى اللسان"}, {"l": "ك", "g": "لسان", "p": "أقصى اللسان"}, {"l": "ج", "g": "لسان", "p": "وسط اللسان"}, {"l": "ش", "g": "لسان", "p": "وسط اللسان"}, {"l": "ض", "g": "لسان", "p": "حافة اللسان"}, {"l": "ن", "g": "لسان", "p": "طرف اللسان مع اللثة"}, {"l": "ر", "g": "لسان", "p": "طرف اللسان مع اللثة"}, {"l": "ل", "g": "لسان", "p": "طرف اللسان مع اللثة"}, {"l": "ث", "g": "لسان", "p": "طرف اللسان مع أطراف الثنايا العليا"}, {"l": "ذ", "g": "لسان", "p": "طرف اللسان مع أطراف الثنايا العليا"}, {"l": "ظ", "g": "لسان", "p": "طرف اللسان مع أطراف الثنايا العليا"}, {"l": "د", "g": "لسان", "p": "طرف اللسان مع أصول الثنايا"}, {"l": "ت", "g": "لسان", "p": "طرف اللسان مع أصول الثنايا"}, {"l": "ط", "g": "لسان", "p": "طرف اللسان مع أصول الثنايا"}, {"l": "ز", "g": "لسان", "p": "طرف اللسان مع أصول الثنايا السفلى"}, {"l": "س", "g": "لسان", "p": "طرف اللسان مع أصول الثنايا السفلى"}, {"l": "ص", "g": "لسان", "p": "طرف اللسان مع أصول الثنايا السفلى"}, {"l": "ف", "g": "شفتان", "p": "الشفة مع أطراف الثنايا العليا"}, {"l": "ب", "g": "شفتان", "p": "الشفتان"}, {"l": "م", "g": "شفتان", "p": "الشفتان"}];
+
+const NOON = [{"t": "مِنْ هَادٍ", "r": "إظهار", "w": "النون الساكنة بعدها هاء من الحلق، فتُنطق واضحة"}, {"t": "مِنْ عِلْمٍ", "r": "إظهار", "w": "بعدها عين من الحلق، فتُنطق واضحة"}, {"t": "مِنْ خَيْرٍ", "r": "إظهار", "w": "بعدها خاء من الحلق، فتُنطق واضحة"}, {"t": "أَنْعَمْتَ", "r": "إظهار", "w": "بعدها عين من الحلق، فتُنطق واضحة"}, {"t": "يَنْهَوْنَ", "r": "إظهار", "w": "بعدها هاء من الحلق، فتُنطق واضحة"}, {"t": "مَنْ آمَنَ", "r": "إظهار", "w": "بعدها همزة من الحلق، فتُنطق واضحة"}, {"t": "عَلِيمٌ حَكِيمٌ", "r": "إظهار", "w": "تنوين بعده حاء من الحلق، فيُنطق واضحًا"}, {"t": "مِنْ رَبِّهِمْ", "r": "إدغام", "w": "بعدها راء، فتُدغم بغير غنّة"}, {"t": "مِنْ لَدُنْهُ", "r": "إدغام", "w": "بعدها لام، فتُدغم بغير غنّة"}, {"t": "مِنْ مَاءٍ", "r": "إدغام", "w": "بعدها ميم، فتُدغم بغنّة"}, {"t": "مِنْ نُطْفَةٍ", "r": "إدغام", "w": "بعدها نون، فتُدغم بغنّة"}, {"t": "مِنْ وَلِيٍّ", "r": "إدغام", "w": "بعدها واو، فتُدغم بغنّة"}, {"t": "أَنْ يَعْمَلَ", "r": "إدغام", "w": "بعدها ياء، فتُدغم بغنّة"}, {"t": "غَفُورٌ رَحِيمٌ", "r": "إدغام", "w": "تنوين بعده راء، فيُدغم بغير غنّة"}, {"t": "مِنْ بَعْدِ", "r": "إقلاب", "w": "بعدها باء، فتُقلب ميمًا"}, {"t": "أَنْبِئْهُمْ", "r": "إقلاب", "w": "بعدها باء، فتُقلب ميمًا"}, {"t": "مِنْ بَيْنِ", "r": "إقلاب", "w": "بعدها باء، فتُقلب ميمًا"}, {"t": "سَمِيعٌ بَصِيرٌ", "r": "إقلاب", "w": "تنوين بعده باء، فيُقلب ميمًا"}, {"t": "مِنْ قَبْلِ", "r": "إخفاء", "w": "بعدها قاف، فتُخفى مع غنّة بغير تشديد"}, {"t": "مِنْ دُونِ", "r": "إخفاء", "w": "بعدها دال، فتُخفى مع غنّة بغير تشديد"}, {"t": "يَنْصُرُ", "r": "إخفاء", "w": "بعدها صاد، فتُخفى مع غنّة بغير تشديد"}, {"t": "مِنْ سُورَةٍ", "r": "إخفاء", "w": "بعدها سين، فتُخفى مع غنّة بغير تشديد"}, {"t": "أَنْزَلَ", "r": "إخفاء", "w": "بعدها زاي، فتُخفى مع غنّة بغير تشديد"}, {"t": "مِنْ كُلِّ", "r": "إخفاء", "w": "بعدها كاف، فتُخفى مع غنّة بغير تشديد"}, {"t": "مِنْ فَضْلِهِ", "r": "إخفاء", "w": "بعدها فاء، فتُخفى مع غنّة بغير تشديد"}, {"t": "مِنْ طِينٍ", "r": "إخفاء", "w": "بعدها طاء، فتُخفى مع غنّة بغير تشديد"}];
+
+const MADD_TYPES = ["مدّ طبيعي", "مدّ لازم", "مدّ متصل", "مدّ منفصل"];
+const NOON_RULES = ["إظهار", "إدغام", "إقلاب", "إخفاء"];
+
+function buildKalima(lang, level, code) {
+  const items = [];
+  for (const row of pick(KALIMA, 6)) {
+    const wrongs = pick(KALIMA.filter(x => x.w !== row.w), 3);
+    const options = shuffle([{ t: row.w, ok: true }, ...wrongs.map(x => ({ t: x.w, ok: false }))]);
+    items.push({
+      q: mark(lang === "ar" ? `أي كلمة معناها: ${row.c}؟` : `Which word means: ${row.c}?`, code),
+      big: "🎯",
+      options: options.map(o => o.t),
+      answer: options.findIndex(o => o.ok),
+      explain: lang === "ar" ? `«${row.w}» — ${row.c}` : `«${row.w}» means ${row.c}`
+    });
+  }
+  return items;
+}
+
+function buildMadd(lang, level, code) {
+  const items = [];
+  for (const row of pick(MADD, 5)) {
+    const options = shuffle(MADD_TYPES.slice());
+    items.push({
+      q: mark(lang === "ar" ? "ما نوع المد في هذه الكلمة؟" : "What kind of madd is in this word?", code),
+      big: row.w,
+      options,
+      answer: options.indexOf(row.rule),
+      explain: lang === "ar" ? `${row.rule} بمقدار ${row.n} حركات` : `${row.rule} — ${row.n} counts`
+    });
+  }
+  return items;
+}
+
+function buildMakharij(lang, level, code) {
+  const items = [];
+  const places = [...new Set(MAKHARIJ.map(x => x.p))];
+  for (const row of pick(MAKHARIJ, 6)) {
+    const wrongs = pick(places.filter(p => p !== row.p), 3);
+    const options = shuffle([{ t: row.p, ok: true }, ...wrongs.map(p => ({ t: p, ok: false }))]);
+    items.push({
+      q: mark(lang === "ar" ? "من أي مخرج يخرج هذا الحرف؟" : "Where does this letter come from?", code),
+      big: row.l,
+      options: options.map(o => o.t),
+      answer: options.findIndex(o => o.ok),
+      explain: lang === "ar" ? `حرف ${row.l} من ${row.p} (${row.g})` : `Letter ${row.l} comes from ${row.p}`
+    });
+  }
+  return items;
+}
+
+function buildNoon(lang, level, code) {
+  const items = [];
+  for (const row of pick(NOON, 6)) {
+    const options = shuffle(NOON_RULES.slice());
+    items.push({
+      q: mark(lang === "ar" ? "ما حكم النون الساكنة أو التنوين هنا؟" : "What is the rule of the silent noon or tanween here?", code),
+      big: row.t,
+      options,
+      answer: options.indexOf(row.r),
+      explain: lang === "ar" ? row.w : `Rule: ${row.r}`
+    });
+  }
+  return items;
+}
+
+function buildWasl(lang, level, code) {
+  const items = [];
+  for (const [word, emoji] of pick(AR_WORDS, 6)) {
+    const letters = [...word].join(" · ");
+    const wrongs = pick(AR_WORDS.filter(w => w[0] !== word), 3);
+    const options = shuffle([{ t: word, ok: true }, ...wrongs.map(w => ({ t: w[0], ok: false }))]);
+    items.push({
+      q: mark(lang === "ar" ? `وصّل الحروف واقرأ الكلمة: ${emoji}` : `Join the letters into a word: ${emoji}`, code),
+      big: letters,
+      options: options.map(o => o.t),
+      answer: options.findIndex(o => o.ok),
+      explain: lang === "ar" ? `الكلمة هي «${word}»` : `The word is «${word}»`
+    });
+  }
+  return items;
+}
+
 const BUILDERS = {
+  kalima: buildKalima,
+  madd: buildMadd,
+  makharij: buildMakharij,
+  noon: buildNoon,
+  wasl: buildWasl,
   letters: buildLetters,
   missing: buildMissing,
   numbers: buildNumbers,
