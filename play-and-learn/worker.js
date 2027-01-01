@@ -10,6 +10,8 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:8788"
 ];
 
+// APPROVED BY MOHAMED 2027-01-01 (app chat). Do not change the consent wording below
+// or this version string without his explicit approval.
 const CONSENT_VERSION = "v1-2027-01";
 const ADMIN_USER = "admin";
 const ADMIN_SALT = "qhg-2027-admin-salt";
