@@ -87,7 +87,7 @@ main{position:relative;z-index:1;padding:clamp(18px,4vw,44px) clamp(14px,4vw,34p
   color:var(--gold);border:1px solid rgba(255,209,102,.35);border-radius:999px;
   padding:6px 14px;margin-bottom:16px;background:rgba(255,209,102,.07)
 }
-.hero h1{font-size:clamp(30px,6.2vw,58px);font-weight:900;line-height:1.28;padding-top:.06em;
+.hero h1{font-size:clamp(30px,6.2vw,58px);font-weight:900;line-height:1.45;padding-top:.14em;
   background:linear-gradient(120deg,#ffffff 0%,#ffe9a8 45%,#ffc94d 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent}
 .lede{margin-top:14px;font-size:clamp(14px,1.6vw,17px);color:#c3cbe4;line-height:1.85;max-width:620px}
@@ -156,6 +156,14 @@ main{position:relative;z-index:1;padding:clamp(18px,4vw,44px) clamp(14px,4vw,34p
 /* game screen */
 .game-top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 .game-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;white-space:nowrap}
+.levels{display:flex;gap:6px}
+.lvl{
+  min-width:34px;height:34px;border-radius:11px;border:1px solid var(--stroke);
+  background:rgba(255,255,255,.06);font-weight:800;font-size:13px;display:grid;place-items:center;
+  transition:.2s;padding:0 8px
+}
+.lvl.active{background:linear-gradient(140deg,#8b6cff,#5b3ee0);border-color:transparent;box-shadow:0 6px 18px rgba(107,76,255,.4)}
+.lvl.locked{opacity:.4;cursor:default}
 .progress{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
 .progress .bar{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#8b6cff,#2ee6c5);transition:width .45s cubic-bezier(.2,.8,.2,1)}
 
@@ -172,6 +180,14 @@ main{position:relative;z-index:1;padding:clamp(18px,4vw,44px) clamp(14px,4vw,34p
   min-height:0;
 }
 .qbig:empty{display:none}
+.say-btn{
+  display:block;margin:6px auto 0;width:56px;height:56px;border-radius:50%;
+  border:1px solid rgba(255,209,102,.45);background:rgba(255,209,102,.1);font-size:24px;
+  transition:transform .2s, box-shadow .3s;
+}
+.say-btn:hover{transform:scale(1.06);box-shadow:0 0 0 6px rgba(255,209,102,.08)}
+.say-btn.speaking{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.35)}50%{box-shadow:0 0 0 12px rgba(255,209,102,0)}}
 .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:22px}
 .opt{
   padding:18px 14px;border-radius:18px;border:1px solid var(--stroke);

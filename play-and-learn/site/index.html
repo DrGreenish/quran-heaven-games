@@ -26,6 +26,7 @@
     </span>
   </a>
   <div class="top-actions">
+    <button class="chip" id="soundBtn" title="الصوت" aria-pressed="true">🔊</button>
     <button class="chip" id="starsChip" title="نجومك">⭐ <span id="starsTotal">0</span></button>
     <button class="chip ghost" id="langBtn">EN</button>
   </div>
@@ -64,12 +65,14 @@
         <span id="gameIcon">🔤</span>
         <strong id="gameName">حروفي</strong>
       </div>
+      <div class="levels" id="levels"></div>
       <div class="progress"><div class="bar" id="progressBar"></div></div>
     </div>
 
     <div class="qcard" id="qcard">
       <p class="qtext" id="qtext">…</p>
       <div class="qbig" id="qbig"></div>
+      <button class="say-btn hidden" id="sayBtn" type="button" aria-label="Listen">🔊</button>
       <div class="options" id="options"></div>
     </div>
 
@@ -91,6 +94,7 @@
       <p id="resultScore"></p>
       <div class="result-actions">
         <button class="btn primary" id="againBtn" data-i18n="playAgain">العب تاني</button>
+        <button class="btn gold hidden" id="nextLevelBtn" data-i18n="nextLevel">المستوى التالي</button>
         <button class="btn soft" id="homeBtn" data-i18n="otherGames">ألعاب تانية</button>
       </div>
       <div class="save-note hidden" id="saveNote">
@@ -154,6 +158,7 @@
 </div>
 
 <div class="wm" id="watermark" aria-hidden="true"></div>
+<script src="vendor-motion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

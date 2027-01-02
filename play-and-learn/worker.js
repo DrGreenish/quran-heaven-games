@@ -100,6 +100,7 @@ const TAJWEED_RULES = [
 
 const GAMES = [
   { id: "letters", icon: "🔤", ar: "حروفي", en: "My Letters", descAr: "اختر الكلمة اللي تبدأ بالحرف", descEn: "Pick the word that starts with the letter", color: "violet" },
+  { id: "vowels", icon: "🅰️", ar: "الحركات", en: "Short Vowels", descAr: "الفتحة والكسرة والضمة", descEn: "Fatha, kasra and damma", color: "teal" },
   { id: "missing", icon: "✏️", ar: "الحرف الناقص", en: "Missing Letter", descAr: "كمّل الكلمة بالحرف الصح", descEn: "Complete the word with the right letter", color: "teal" },
   { id: "numbers", icon: "🔢", ar: "الأرقام", en: "Numbers", descAr: "اجمع واطرح بالصور", descEn: "Add and subtract with pictures", color: "amber" },
   { id: "shapes", icon: "🔷", ar: "الأشكال والألوان", en: "Shapes & Colours", descAr: "اعرف الشكل واللون", descEn: "Know the shape and the colour", color: "rose" },
@@ -142,6 +143,52 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+/* ------------------------------------------------------------------ */
+/* Deterministic rounds: no storage per question (KV free tier: 1k writes/day) */
+/* ------------------------------------------------------------------ */
+
+const ROUND_SECRET = "qhg-round-hmac-2027-9f3a7c1b";
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let RNG = Math.random;
+function rnd(n) { return Math.floor(RNG() * n); }
+function seedRng(seed) { RNG = mulberry32(seed); }
+
+function b64u(str) {
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unb64u(str) {
+  const pad = str.length % 4 ? "=".repeat(4 - (str.length % 4)) : "";
+  return decodeURIComponent(escape(atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad)));
+}
+
+async function hmac(data) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(ROUND_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
+}
+
+async function makeToken(payload) {
+  const body = b64u(JSON.stringify(payload));
+  return body + "." + (await hmac(body));
+}
+
+async function readToken(token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2) return null;
+  if ((await hmac(parts[0])) !== parts[1]) return null;
+  try { return JSON.parse(unb64u(parts[0])); } catch (e) { return null; }
+}
+
 function rid(len = 18) {
   const alphabet = "abcdefghijkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(len));
@@ -151,7 +198,7 @@ function rid(len = 18) {
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    const j = rnd(i + 1);
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -185,6 +232,20 @@ function normalizePhone(raw, country) {
   if (d.length < 8 || d.length > 15) return null;
   if (!/^\d+$/.test(d)) return null;
   return d;
+}
+
+const MEM_LIMITS = new Map();
+function memLimit(key, limit, windowSec) {
+  const now = Date.now();
+  const bucket = Math.floor(now / (windowSec * 1000));
+  const k = key + ":" + bucket;
+  const cur = MEM_LIMITS.get(k) || 0;
+  if (cur >= limit) return false;
+  MEM_LIMITS.set(k, cur + 1);
+  if (MEM_LIMITS.size > 5000) {
+    for (const kk of MEM_LIMITS.keys()) { if (!kk.endsWith(":" + bucket)) MEM_LIMITS.delete(kk); }
+  }
+  return true;
 }
 
 async function rateLimit(env, key, limit, windowSec) {
@@ -223,7 +284,7 @@ function buildMissing(lang, level, code) {
   const items = [];
   const pool = pick(AR_WORDS, 6);
   for (const [word, emoji] of pool) {
-    const idx = crypto.getRandomValues(new Uint32Array(1))[0] % word.length;
+    const idx = rnd(word.length);
     const missing = word[idx];
     const shown = word.slice(0, idx) + "…" + word.slice(idx + 1);
     const pool = [...new Set([...word.split(""), ...AR_LETTERS.map(l => l[0])])].filter(c => c !== missing);
@@ -243,15 +304,15 @@ function buildNumbers(lang, level, code) {
   const items = [];
   for (let i = 0; i < 6; i++) {
     const max = level === 1 ? 5 : level === 2 ? 10 : 20;
-    const a = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % max);
-    const b = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % max);
-    const plus = crypto.getRandomValues(new Uint32Array(1))[0] % 2 === 0;
+    const a = 1 + rnd(max);
+    const b = 1 + rnd(max);
+    const plus = rnd(2) === 0;
     const x = plus ? a : Math.max(a, b);
     const y = plus ? b : Math.min(a, b);
     const res = plus ? x + y : x - y;
     const opts = new Set([res]);
     while (opts.size < 4) {
-      const d = res + (crypto.getRandomValues(new Uint32Array(1))[0] % 7) - 3;
+      const d = res + rnd(7) - 3;
       if (d >= 0 && d !== res) opts.add(d);
     }
     const options = shuffle([...opts]);
@@ -272,7 +333,7 @@ function buildShapes(lang, level, code) {
   const useColors = level >= 2;
   for (let i = 0; i < 6; i++) {
     const bank = useColors ? COLORS : SHAPES;
-    const target = bank[crypto.getRandomValues(new Uint32Array(1))[0] % bank.length];
+    const target = bank[rnd(bank.length)];
     const wrongs = pick(bank.filter(x => x !== target), 3);
     const name = x => (lang === "ar" ? x[0] : x[1]);
     const options = shuffle([{ t: name(target), ok: true }, ...wrongs.map(w => ({ t: name(w), ok: false }))]);
@@ -441,7 +502,61 @@ function buildWasl(lang, level, code) {
   return items;
 }
 
+
+/* --- Noor Al-Bayan part 3: short vowels (fatha / kasra / damma) --- */
+const VOWEL_LETTERS = ["ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص", "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "ه", "و", "ي"];
+const VOWEL_LATIN = {"ب": "b", "ت": "t", "ث": "th", "ج": "j", "ح": "ḥ", "خ": "kh", "د": "d", "ذ": "dh", "ر": "r", "ز": "z", "س": "s", "ش": "sh", "ص": "ṣ", "ض": "ḍ", "ط": "ṭ", "ظ": "ẓ", "ع": "ʿ", "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "و": "w", "ي": "y"};
+const VOWEL_WORDS = [["كَتَبَ", "kataba", "kutiba", "katibu"], ["كِتَابٌ", "kitaabun", "katabaan", "kutubun"], ["عِلْمٌ", "ʿilmun", "ʿalmun", "ʿulmun"], ["نُورٌ", "nuurun", "nawrun", "neerun"], ["قَلَمٌ", "qalamun", "qilmun", "qulumun"], ["سَمِعَ", "samiʿa", "samaʿa", "sumiʿa"], ["رَجُلٌ", "rajulun", "rijlun", "rujulun"], ["جَمَلٌ", "jamalun", "jumulun", "jimilun"], ["كُتُبٌ", "kutubun", "katabun", "kitibun"], ["بَيْتٌ", "baytun", "biytun", "buytun"]];
+const HARAKAT = [["َ", "Fatha", "الفتحة", "a"], ["ِ", "Kasra", "الكسرة", "i"], ["ُ", "Damma", "الضمة", "u"]];
+
+function buildVowels(lang, level, code) {
+  const items = [];
+  if (level <= 2) {
+    for (let n = 0; n < 8; n++) {
+      const letter = VOWEL_LETTERS[rnd(VOWEL_LETTERS.length)];
+      const h = HARAKAT[rnd(HARAKAT.length)];
+      const shown = letter + h[0];
+      if (level === 1) {
+        const options = shuffle(HARAKAT.map(x => ({ t: x[1], ok: x[1] === h[1] })));
+        items.push({
+          q: mark("Which short vowel is on this letter?", code),
+          big: shown,
+          say: shown,
+          options: options.map(o => o.t),
+          answer: options.findIndex(o => o.ok),
+          explain: `This is ${h[1]} (${h[2]}) — the short "${h[3]}" sound.`
+        });
+      } else {
+        const base = VOWEL_LATIN[letter] || letter;
+        const options = shuffle(HARAKAT.map(x => ({ t: base + x[3], ok: x[1] === h[1] })));
+        items.push({
+          q: mark("How do you read this syllable?", code),
+          big: shown,
+          say: shown,
+          options: options.map(o => o.t),
+          answer: options.findIndex(o => o.ok),
+          explain: `${shown} is read "${base + h[3]}" — ${h[1]} (${h[2]}).`
+        });
+      }
+    }
+    return items;
+  }
+  for (const row of pick(VOWEL_WORDS, 6)) {
+    const options = shuffle([{ t: row[1], ok: true }, { t: row[2], ok: false }, { t: row[3], ok: false }]);
+    items.push({
+      q: mark("Read the word: which reading is correct?", code),
+      big: row[0],
+      say: row[0],
+      options: options.map(o => o.t),
+      answer: options.findIndex(o => o.ok),
+      explain: `${row[0]} is read "${row[1]}".`
+    });
+  }
+  return items;
+}
+
 const BUILDERS = {
+  vowels: buildVowels,
   kalima: buildKalima,
   madd: buildMadd,
   makharij: buildMakharij,
@@ -511,25 +626,20 @@ export default {
       }
 
       if (path === "/api/start" && request.method === "POST") {
-        if (!(await rateLimit(env, "start:" + ip, 90, 3600))) return json({ error: "rate" }, 429, cors);
+        if (!memLimit("start:" + ip, 120, 3600)) return json({ error: "rate" }, 429, cors);
         const body = await request.json().catch(() => ({}));
         const game = String(body.game || "");
         const lang = body.lang === "en" ? "en" : "ar";
         const level = Math.min(3, Math.max(1, parseInt(body.level || 1, 10)));
         if (!BUILDERS[game]) return json({ error: "game" }, 400, cors);
 
-        const code = /^[a-z0-9]{4,10}$/.test(String(body.code || "")) ? String(body.code) : rid(6);
+        // deterministic round: the same seed always rebuilds the same questions and answers,
+        // so nothing has to be stored per question.
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
+        const code = seed.toString(36).slice(0, 6).padEnd(6, "0");
+        seedRng(seed);
         const items = BUILDERS[game](lang, level, code).slice(0, 8);
-        const roundId = rid(16);
-
-        const record = {
-          game, lang, level,
-          keys: items.map(it => ({ a: it.answer, e: it.explain, o: it.options })),
-          given: items.map(() => null),
-          started: Date.now(),
-          player: null
-        };
-        await env.KV.put(`r:${roundId}`, JSON.stringify(record), { expirationTtl: 3600 });
+        const roundId = await makeToken({ g: game, l: lang, v: level, s: seed });
 
         return json({
           roundId,
@@ -537,41 +647,46 @@ export default {
           lang,
           level,
           total: items.length,
-          items: items.map(it => ({ q: it.q, big: it.big, options: it.options }))
+          items: items.map(it => ({ q: it.q, big: it.big, options: it.options, say: it.say || null }))
         }, 200, cors);
       }
 
       if (path === "/api/answer" && request.method === "POST") {
-        if (!(await rateLimit(env, "ans:" + ip, 400, 3600))) return json({ error: "rate" }, 429, cors);
+        if (!memLimit("ans:" + ip, 600, 3600)) return json({ error: "rate" }, 429, cors);
         const body = await request.json().catch(() => ({}));
-        const roundId = String(body.roundId || "");
+        const payload = await readToken(String(body.roundId || ""));
         const i = parseInt(body.i, 10);
         const choice = parseInt(body.choice, 10);
-        if (!/^[a-z0-9]{8,32}$/.test(roundId) || !(i >= 0)) return json({ error: "bad" }, 400, cors);
+        if (!payload || !BUILDERS[payload.g] || !(i >= 0)) return json({ error: "bad" }, 400, cors);
 
-        const raw = await env.KV.get(`r:${roundId}`);
-        if (!raw) return json({ error: "expired" }, 410, cors);
-        const rec = JSON.parse(raw);
-        if (i >= rec.keys.length) return json({ error: "bad" }, 400, cors);
-        const key = rec.keys[i];
-        if (!(choice >= 0 && choice < key.o.length)) return json({ error: "bad" }, 400, cors);
+        const code = (payload.s >>> 0).toString(36).slice(0, 6).padEnd(6, "0");
+        seedRng(payload.s);
+        const items = BUILDERS[payload.g](payload.l, payload.v, code).slice(0, 8);
+        if (i >= items.length) return json({ error: "bad" }, 400, cors);
+        const item = items[i];
+        if (!(choice >= 0 && choice < item.options.length)) return json({ error: "bad" }, 400, cors);
 
-        const correct = choice === key.a;
-        if (rec.given[i] === null) rec.given[i] = correct;
-        await env.KV.put(`r:${roundId}`, JSON.stringify(rec), { expirationTtl: 3600 });
-
-        return json({ correct, answer: key.a, explain: key.e }, 200, cors);
+        return json({ correct: choice === item.answer, answer: item.answer, explain: item.explain }, 200, cors);
       }
 
       if (path === "/api/finish" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const roundId = String(body.roundId || "");
-        const raw = await env.KV.get(`r:${roundId}`);
-        if (!raw) return json({ error: "expired" }, 410, cors);
-        const rec = JSON.parse(raw);
-        const answered = rec.given.filter(v => v !== null).length;
-        const score = rec.given.filter(v => v === true).length;
-        const total = rec.keys.length;
+        const payload = await readToken(String(body.roundId || ""));
+        if (!payload || !BUILDERS[payload.g]) return json({ error: "expired" }, 410, cors);
+
+        const code = (payload.s >>> 0).toString(36).slice(0, 6).padEnd(6, "0");
+        seedRng(payload.s);
+        const items = BUILDERS[payload.g](payload.l, payload.v, code).slice(0, 8);
+        const choices = Array.isArray(body.choices) ? body.choices : [];
+        let score = 0, answered = 0;
+        items.forEach((it, idx) => {
+          const c = parseInt(choices[idx], 10);
+          if (c >= 0) {
+            answered++;
+            if (c === it.answer) score++;
+          }
+        });
+        const total = items.length;
         const ratio = total ? score / total : 0;
         const stars = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.35 ? 1 : 0;
 
@@ -582,21 +697,15 @@ export default {
           if (praw) {
             const p = JSON.parse(praw);
             p.stars = p.stars || {};
-            const cur = p.stars[rec.game] || 0;
-            p.stars[rec.game] = Math.max(cur, stars);
+            const cur = p.stars[payload.g] || 0;
+            p.stars[payload.g] = Math.max(cur, stars);
             p.plays = (p.plays || 0) + 1;
             p.lastSeen = Date.now();
-            p.lastGame = rec.game;
+            p.lastGame = payload.g;
             await env.KV.put(`p:${playerId}`, JSON.stringify(p));
             playerOut = { stars: p.stars, plays: p.plays, name: p.child || "" };
           }
         }
-
-        const stats = JSON.parse((await env.KV.get("stats:global")) || '{"players":0,"rounds":0}');
-        stats.rounds = (stats.rounds || 0) + 1;
-        await env.KV.put("stats:global", JSON.stringify(stats));
-
-        await env.KV.delete(`r:${roundId}`);
         return json({ score, total, answered, stars, player: playerOut }, 200, cors);
       }
 

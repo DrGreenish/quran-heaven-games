@@ -51,7 +51,10 @@
       loading: "بنجهّز الأسئلة…",
       offline: "النت واقع شوية — جرّب تاني.",
       stars: "نجومك",
-      back: "رجوع"
+      back: "رجوع",
+      nextLevel: "المستوى التالي",
+      level: "مستوى",
+      listen: "اسمع"
     },
     en: {
       brand: "Play & Learn",
@@ -92,43 +95,109 @@
       loading: "Preparing questions…",
       offline: "Connection problem — please try again.",
       stars: "Your stars",
-      back: "Back"
+      back: "Back",
+      nextLevel: "Next level",
+      level: "Level",
+      listen: "Listen"
     }
   };
 
   var state = {
-    lang: localStorage.getItem(LS.lang) || "ar",
+    lang: localStorage.getItem(LS.lang) || "en",
     boot: null,
     games: [],
     current: null,     // {game, roundId, items, index, answers}
     stars: JSON.parse(localStorage.getItem(LS.stars) || "{}"),
     player: localStorage.getItem(LS.player) || "",
     name: localStorage.getItem(LS.name) || "",
-    sound: localStorage.getItem(LS.sound) !== "0"
+    sound: localStorage.getItem(LS.sound) !== "0",
+    levels: JSON.parse(localStorage.getItem("qhg_levels") || "{}"),
+    arVoice: null
   };
+  var MAX_LEVEL = 3;
+
+  function saveLevels() { localStorage.setItem("qhg_levels", JSON.stringify(state.levels)); }
+  function levelOf(gameId) { return Math.min(MAX_LEVEL, state.levels[gameId] || 1); }
+
+  /* ---------- motion (Motion One, vendored) ---------- */
+  function M() { return window.Motion || null; }
+  function anim(el, keyframes, opts) {
+    var m = M();
+    if (!m || !el) return;
+    try { m.animate(el, keyframes, Object.assign({ duration: 260, easing: [0.22, 0.8, 0.2, 1] }, opts || {})); } catch (e) {}
+  }
+
+  /* ---------- arabic voice ---------- */
+  function pickArabicVoice() {
+    if (!window.speechSynthesis) return null;
+    var voices = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < voices.length; i++) {
+      if ((voices[i].lang || "").toLowerCase().indexOf("ar") === 0) return voices[i];
+    }
+    return null;
+  }
+  function speak(text) {
+    if (!state.arVoice || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.voice = state.arVoice;
+      u.lang = state.arVoice.lang || "ar-SA";
+      u.rate = 0.8;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   function t(key) { return I18N[state.lang][key]; }
 
-  /* ---------- sound ---------- */
+  /* ---------- soft educational sounds (no music, one at a time) ---------- */
   var actx = null;
-  function tone(freq, dur, type, gain) {
-    if (!state.sound) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      var o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || "sine";
-      o.frequency.value = freq;
-      g.gain.value = gain || 0.06;
-      o.connect(g); g.connect(actx.destination);
-      var now = actx.currentTime;
-      g.gain.setValueAtTime(gain || 0.06, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      o.start(now); o.stop(now + dur);
-    } catch (e) { /* silent */ }
+  var MASTER = 0.045;          // low, always under speech
+  var soundUntil = 0;          // one sound at a time
+
+  function audio() {
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+    }
+    if (actx && actx.state === "suspended") { try { actx.resume(); } catch (e) {} }
+    return actx;
   }
-  function goodSound() { tone(660, 0.16, "sine", 0.07); setTimeout(function () { tone(880, 0.22, "sine", 0.06); }, 110); }
-  function badSound() { tone(180, 0.22, "triangle", 0.05); }
+
+  function tone(freq, dur, type, gain, when) {
+    if (!state.sound) return;
+    var ctx = audio();
+    if (!ctx) return;
+    var now = ctx.currentTime + (when || 0);
+    if (now < soundUntil - 0.02) return;   // never overlap
+    soundUntil = now + dur;
+    try {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(gain || MASTER, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+
+  function sTap()    { tone(520, 0.07, "sine", MASTER * 0.7); }
+  function sNav()    { tone(392, 0.09, "sine", MASTER * 0.6); }
+  function sGood()   { tone(659, 0.12, "sine", MASTER); tone(880, 0.16, "sine", MASTER * 0.9, 0.10); }
+  function sSoftNo() { tone(233, 0.14, "triangle", MASTER * 0.55); }
+  function sLevelUp() { tone(523, 0.10, "sine", MASTER); tone(659, 0.10, "sine", MASTER, 0.09); tone(784, 0.16, "sine", MASTER, 0.18); }
+
+  function goodSound() { sGood(); }
+  function badSound() { sSoftNo(); }
+
+  function setSound(on) {
+    state.sound = on;
+    localStorage.setItem(LS.sound, on ? "1" : "0");
+    var b = $("soundBtn");
+    if (b) { b.textContent = on ? "🔊" : "🔇"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+  }
 
   /* ---------- api ---------- */
   function api(path, opts) {
@@ -188,6 +257,7 @@
         '<div class="g-foot"><span class="g-stars">' + starRow(stars) + '</span>' +
         '<span class="g-play">' + (state.lang === "ar" ? "العب ←" : "Play →") + '</span></div>';
       card.addEventListener("click", function () { startGame(g); });
+      anim(card, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: i * 35 });
       grid.appendChild(card);
     });
   }
@@ -205,6 +275,7 @@
   }
 
   function show(screen) {
+    sNav();
     ["home", "game", "result"].forEach(function (s) {
       $("screen-" + s).classList.toggle("hidden", s !== screen);
     });
@@ -212,9 +283,11 @@
   }
 
   /* ---------- game flow ---------- */
-  function startGame(game) {
+  function startGame(game, level) {
     var lang = state.lang;
+    var lvl = level || levelOf(game.id);
     show("game");
+    renderLevels(game, lvl);
     $("gameIcon").textContent = game.icon;
     $("gameName").textContent = state.lang === "ar" ? game.ar : game.en;
     $("qtext").textContent = t("loading");
@@ -225,12 +298,31 @@
 
     api("/api/start", {
       method: "POST",
-      body: { game: game.id, lang: lang, level: 1, code: state.boot.code }
+      body: { game: game.id, lang: lang, level: lvl, code: state.boot.code }
     }).then(function (res) {
       if (res.status !== 200 || !res.data.items) { $("qtext").textContent = t("offline"); return; }
-      state.current = { game: game, roundId: res.data.roundId, items: res.data.items, index: 0, correct: 0 };
+      state.current = { game: game, level: lvl, roundId: res.data.roundId, items: res.data.items, index: 0, correct: 0, choices: [] };
       renderQuestion();
     }).catch(function () { $("qtext").textContent = t("offline"); });
+  }
+
+  function renderLevels(game, active) {
+    var box = $("levels");
+    if (!box) return;
+    box.innerHTML = "";
+    var unlocked = levelOf(game.id);
+    for (var i = 1; i <= MAX_LEVEL; i++) {
+      (function (n) {
+        var b = document.createElement("button");
+        b.className = "lvl" + (n === active ? " active" : "") + (n > unlocked ? " locked" : "");
+        b.textContent = n > unlocked ? "🔒" : String(n);
+        b.type = "button";
+        if (n <= unlocked && n !== active) {
+          b.addEventListener("click", function () { startGame(game, n); });
+        }
+        box.appendChild(b);
+      })(i);
+    }
   }
 
   function renderQuestion() {
@@ -239,6 +331,13 @@
     $("feedback").classList.add("hidden");
     $("qtext").textContent = item.q;
     $("qbig").textContent = item.big || "";
+    var sb = $("sayBtn");
+    if (sb) {
+      var canSay = item.say && state.arVoice;
+      sb.classList.toggle("hidden", !canSay);
+      sb.onclick = function () { speak(item.say); };
+    }
+    anim($("qcard"), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 280 });
     $("progressBar").style.width = Math.round((c.index / c.items.length) * 100) + "%";
 
     var box = $("options");
@@ -247,7 +346,7 @@
       var b = document.createElement("button");
       b.className = "opt";
       b.textContent = opt;
-      b.addEventListener("click", function () { answer(idx, b); });
+      b.addEventListener("click", function () { sTap(); answer(idx, b); });
       box.appendChild(b);
     });
   }
@@ -267,6 +366,7 @@
       var data = res.data || {};
       if (res.status !== 200) { c.locked = false; return; }
       var correct = data.correct;
+      c.choices[c.index] = choice;
       if (correct) c.correct++;
       Array.prototype.forEach.call($("options").children, function (el, idx) {
         if (idx === data.answer) el.classList.add("correct");
@@ -282,6 +382,8 @@
       $("fbText").textContent = data.explain || "";
       $("nextBtn").textContent = (c.index + 1 >= c.items.length) ? t("finish") : t("next");
       if (correct) goodSound(); else badSound();
+      anim(btn, correct ? [{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }] : [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 320 });
+      anim(fb, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 240 });
       fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }).catch(function () {
       c.locked = false;
@@ -302,7 +404,7 @@
     $("progressBar").style.width = "100%";
     api("/api/finish", {
       method: "POST",
-      body: { roundId: c.roundId, player: state.player || null }
+      body: { roundId: c.roundId, player: state.player || null, choices: c.choices }
     }).then(function (res) {
       var data = res.data || {};
       var stars = data.stars || 0;
@@ -325,12 +427,27 @@
         s.style.color = i < stars ? "var(--gold)" : "rgba(255,255,255,.25)";
         big.appendChild(s);
       }
-      $("resultTitle").textContent = t("resultDone");
+      var gameId = c.game.id;
+      var unlockedNext = false;
+      if (stars >= 2 && (state.levels[gameId] || 1) < MAX_LEVEL) {
+        state.levels[gameId] = Math.max(state.levels[gameId] || 1, Math.min(MAX_LEVEL, (c.level || 1) + 1));
+        saveLevels();
+        sLevelUp();
+        unlockedNext = true;
+      }
+      $("nextLevelBtn").classList.toggle("hidden", !(unlockedNext && c.level < MAX_LEVEL));
+      $("nextLevelBtn").onclick = function () { startGame(c.game, Math.min(MAX_LEVEL, (c.level || 1) + 1)); };
+      $("resultTitle").textContent = t("resultDone") + " · " + t("level") + " " + (c.level || 1);
       $("resultScore").textContent = t("resultScore")(data.score || 0, data.total || c.items.length);
       $("saveNote").classList.toggle("hidden", Boolean(state.player));
       show("result");
     }).catch(function () {
-      show("home");
+      // keep the child on the result screen; a retry of a finished round is not an error worth navigating away for
+      if (document.getElementById("screen-result").classList.contains("hidden")) {
+        $("resultTitle").textContent = t("resultDone");
+        $("resultScore").textContent = t("offline");
+        show("result");
+      }
     });
   }
 
@@ -374,6 +491,7 @@
       var childName = $("child").value.trim();
       if (childName) { state.name = childName; localStorage.setItem(LS.name, childName); }
       msg.textContent = res.data.returning ? t("returning") : t("saved");
+      sGood();
       loadPlayer();
       setTimeout(closeReg, 1400);
     }).catch(function () {
@@ -398,6 +516,10 @@
   /* ---------- boot ---------- */
   function boot() {
     $("year").textContent = new Date().getFullYear();
+    if (window.speechSynthesis) {
+      state.arVoice = pickArabicVoice();
+      window.speechSynthesis.onvoiceschanged = function () { state.arVoice = pickArabicVoice(); };
+    }
     applyLang();
 
     api("/api/bootstrap").then(function (res) {
@@ -409,6 +531,12 @@
       applyLang();
       loadPlayer();
     }).catch(function () { /* offline: keep static copy */ });
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce && localStorage.getItem(LS.sound) === null) state.sound = false;
+    setSound(state.sound);
+    var sb = $("soundBtn");
+    if (sb) sb.addEventListener("click", function () { setSound(!state.sound); if (state.sound) sTap(); });
 
     $("langBtn").addEventListener("click", function () {
       state.lang = state.lang === "ar" ? "en" : "ar";
